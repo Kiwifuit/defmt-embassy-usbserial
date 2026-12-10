@@ -6,21 +6,7 @@ use embassy_usb::{
     class::cdc_acm::{CdcAcmClass, Sender, State},
     driver::{Driver, EndpointError},
 };
-use static_cell::{ConstStaticCell, StaticCell};
-
-// TODO: Document the RAM usage of these buffers.
-
-/// Config descriptor buffer
-static CONFIG_DESCRIPTOR_BUF: ConstStaticCell<[u8; 256]> = ConstStaticCell::new([0u8; 256]);
-
-/// BOS descriptor buffer
-static BOS_DESCRIPTOR_BUF: ConstStaticCell<[u8; 256]> = ConstStaticCell::new([0u8; 256]);
-
-/// MSOS descriptor buffer
-static MSOS_DESCRIPTOR_BUF: ConstStaticCell<[u8; 256]> = ConstStaticCell::new([0u8; 256]);
-
-/// Control buffer
-static CONTROL_BUF: ConstStaticCell<[u8; 256]> = ConstStaticCell::new([0u8; 256]);
+use static_cell::StaticCell;
 
 /// CDC ACM state.
 static STATE: StaticCell<State> = StaticCell::new();
@@ -32,19 +18,9 @@ static STATE: StaticCell<State> = StaticCell::new();
 ///
 /// Along with the usb driver implementation, users must pass a USB configuration that is properly
 /// set for USB-CDC. See [the library documentation][crate] for details about the requirements.
-pub async fn run<D: Driver<'static>>(driver: D, config: Config<'static>) {
+pub async fn run<D: Driver<'static>>(mut builder: Builder<'static, D>, config: Config<'static>) {
     // Create the state of the CDC ACM device.
     let state: &'static mut State<'static> = STATE.init(State::new());
-
-    // Create the USB builder.
-    let mut builder = Builder::new(
-        driver,
-        config,
-        CONFIG_DESCRIPTOR_BUF.take(),
-        BOS_DESCRIPTOR_BUF.take(),
-        MSOS_DESCRIPTOR_BUF.take(),
-        CONTROL_BUF.take(),
-    );
 
     // Create the class on top of the builder.
     let packet_size = config.max_packet_size_0 as u16;
